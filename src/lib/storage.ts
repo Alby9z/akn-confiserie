@@ -2,14 +2,19 @@ import "server-only";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
+import { del, get, put } from "@vercel/blob";
 import { env } from "@/lib/env";
 
 /**
- * Stockage de fichiers sur disque (hors du dossier public).
+ * Stockage des fichiers, jamais dans le dossier public :
  * - products/ : photos produits, servies publiquement par /media/products/...
  * - requests/ : pièces jointes des demandes, accessibles uniquement par l'administration
+ *
+ * Sur Vercel (disque non persistant), les fichiers vont dans un store Vercel Blob PRIVÉ
+ * dès qu'il est relié au projet. Sinon (serveur classique, développement), sur disque dans STORAGE_DIR.
  */
 const ROOT = resolve(/*turbopackIgnore: true*/ env.STORAGE_DIR);
+export const useBlob = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 export type Bucket = "products" | "requests";
 
@@ -38,6 +43,10 @@ export async function saveUpload(file: File, bucket: Bucket, allowed: string[]):
   const key = `${bucket}/${Date.now()}-${randomBytes(8).toString("hex")}.${type.ext}`;
   const path = safePath(key);
   if (!path) return { ok: false, error: "Chemin invalide." };
+  if (useBlob) {
+    await put(key, buf, { access: "private", addRandomSuffix: false, contentType: type.mime });
+    return { ok: true, key, mime: type.mime, size: buf.length };
+  }
   await mkdir(/*turbopackIgnore: true*/ join(ROOT, bucket), { recursive: true });
   await writeFile(/*turbopackIgnore: true*/ path, buf, { flag: "wx" });
   return { ok: true, key, mime: type.mime, size: buf.length };
@@ -55,7 +64,8 @@ export async function readStored(key: string): Promise<{ data: Buffer; mime: str
   const path = safePath(key);
   if (!path) return null;
   try {
-    const data = await readFile(/*turbopackIgnore: true*/ path);
+    const data = useBlob ? await readBlob(key) : await readFile(/*turbopackIgnore: true*/ path);
+    if (!data) return null;
     const type = detectFileType(data);
     if (!type) return null;
     return { data, mime: type.mime };
@@ -64,9 +74,17 @@ export async function readStored(key: string): Promise<{ data: Buffer; mime: str
   }
 }
 
+async function readBlob(key: string): Promise<Buffer | null> {
+  const res = await get(key, { access: "private" });
+  if (!res || res.statusCode !== 200) return null;
+  return Buffer.from(await new Response(res.stream).arrayBuffer());
+}
+
 export async function deleteStored(key: string) {
   const path = safePath(key);
-  if (path) await unlink(/*turbopackIgnore: true*/ path).catch(() => {});
+  if (!path) return;
+  if (useBlob) await del(key).catch(() => {});
+  else await unlink(/*turbopackIgnore: true*/ path).catch(() => {});
 }
 
 export { mediaUrl } from "@/lib/storage-url";
