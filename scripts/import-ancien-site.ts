@@ -11,6 +11,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { put } from "@vercel/blob";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
@@ -41,6 +42,22 @@ type OldProduct = {
 
 const DATA_DIR = join(__dirname, "..", "prisma", "ancien-site");
 const STORAGE_DIR = resolve(process.env.STORAGE_DIR || "./storage");
+/** Sur Vercel, les photos vont dans le store Vercel Blob privé (comme src/lib/storage.ts). */
+const USE_BLOB = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+async function storeImage(file: string) {
+  const key = `products/${file}`;
+  const source = join(DATA_DIR, "images", file);
+  if (USE_BLOB) {
+    const contentType = MIME[file.split(".").pop() ?? ""] ?? "application/octet-stream";
+    await put(key, readFileSync(source), { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType });
+  } else {
+    const target = join(STORAGE_DIR, key);
+    if (!existsSync(target)) copyFileSync(source, target);
+  }
+  return key;
+}
 
 /** Catégories de l'ancien site, avec leur ancien identifiant Ecwid (pour les redirections). */
 const CATEGORIES = [
@@ -67,7 +84,7 @@ async function main() {
       await db.urlRedirect.upsert({ where: { fromPath: c.oldPath }, create: { fromPath: c.oldPath, toPath: `/categorie/${cat.slug}` }, update: {} });
     }
 
-    mkdirSync(join(STORAGE_DIR, "products"), { recursive: true });
+    if (!USE_BLOB) mkdirSync(join(STORAGE_DIR, "products"), { recursive: true });
     let created = 0, updated = 0, skipped = 0, images = 0;
 
     for (const p of products) {
@@ -104,9 +121,7 @@ async function main() {
       const hasImages = existing ? existing.images.length > 0 : false;
       if (!hasImages) {
         for (const [position, img] of p.images.entries()) {
-          const key = `products/${img.file}`;
-          const target = join(STORAGE_DIR, key);
-          if (!existsSync(target)) copyFileSync(join(DATA_DIR, "images", img.file), target);
+          const key = await storeImage(img.file);
           await db.productImage.create({ data: { productId, storageKey: key, alt: img.alt, position } });
           images++;
         }

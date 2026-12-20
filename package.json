@@ -18,12 +18,14 @@
     "admin:promote": "tsx scripts/promote-admin.ts",
     "orders:expire": "tsx scripts/expire-orders.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "import:ancien-site": "tsx scripts/import-ancien-site.ts"
+    "import:ancien-site": "tsx scripts/import-ancien-site.ts",
+    "vercel-build": "prisma migrate deploy && npm run db:seed && npm run import:ancien-site && next build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
+    "@vercel/blob": "^3.0.0",
     "better-auth": "^1.7.7",
     "clsx": "^2.1.1",
     "lucide-react": "^1.55.0",
