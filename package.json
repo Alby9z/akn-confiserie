@@ -17,7 +17,8 @@
     "db:studio": "prisma studio",
     "admin:promote": "tsx scripts/promote-admin.ts",
     "orders:expire": "tsx scripts/expire-orders.ts",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "import:ancien-site": "tsx scripts/import-ancien-site.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -26,7 +27,7 @@
     "better-auth": "^1.7.7",
     "clsx": "^2.1.1",
     "lucide-react": "^1.55.0",
-    "next": "16.4.0",
+    "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -44,7 +45,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.4.6",
     "prisma": "^7.10.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
