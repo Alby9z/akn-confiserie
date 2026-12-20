@@ -84,7 +84,8 @@ export async function getProductBySlug(slug: string) {
     include: {
       category: { select: { name: true, slug: true, isActive: true } },
       images: { orderBy: { position: "asc" } },
-      related: { include: { to: { select: productCardSelect } } },
+      // Les produits complémentaires désactivés (brouillons) ne doivent jamais apparaître
+      related: { where: { to: { isActive: true } }, include: { to: { select: productCardSelect } } },
     },
   });
 }

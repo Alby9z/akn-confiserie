@@ -29,6 +29,8 @@ const schema = z.object({
   ADMIN_NOTIFICATION_EMAIL: strict ? z.string().email() : z.string().email().optional(),
   STORAGE_DIR: z.string().default("./storage"),
   GOOGLE_SITE_VERIFICATION: z.string().optional(),
+  /** Facultatif : si défini, le flux Google Shopping exige ?token=<valeur> (24 caractères minimum) */
+  GOOGLE_FEED_TOKEN: z.string().min(24, "GOOGLE_FEED_TOKEN doit faire au moins 24 caractères").optional().or(z.literal("").transform(() => undefined)),
 });
 
 export function loadEnv() {

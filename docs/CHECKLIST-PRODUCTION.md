@@ -65,6 +65,7 @@ Cochez chaque point. Le site ne doit pas être annoncé comme ouvert tant qu'une
 ## Après l'ouverture
 
 - [ ] Google Search Console configurée, sitemap soumis
+- [ ] Google Merchant Center : flux `/feeds/google-shopping.xml` déclaré, aucun produit refusé (voir DEPLOIEMENT.md)
 - [ ] Fiche Google Business Profile avec adresse et téléphone identiques au site
 - [ ] Premières commandes suivies de près (journal, tableau de bord Stripe)
 - [ ] Mise à jour des dépendances planifiée (mensuelle) : `npm outdated`, puis `npm run check` avant chaque déploiement
