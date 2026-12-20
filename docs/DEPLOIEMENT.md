@@ -174,3 +174,20 @@ Comparez le nombre de commandes avec celui de l'administration. Notez la date du
 3. Soumettez le sitemap : `https://www.votre-domaine.fr/sitemap.xml`.
 
 Créez aussi la fiche **Google Business Profile** de la boutique avec exactement la même adresse et le même téléphone que sur le site.
+
+## Google Merchant Center (flux produits)
+
+Le flux est servi par le site lui-même : `https://www.votre-domaine.fr/feeds/google-shopping.xml` (RSS 2.0, recalculé à chaque récupération).
+
+Contenu :
+- uniquement les produits **publiés** (case « Produit visible » cochée) ayant un prix, une description et au moins une photo ; les autres sont exclus sans erreur ;
+- `in_stock` seulement si le stock est positif **et** que la commande en ligne est ouverte (paiement Stripe configuré et retrait ou livraison activés) ; sinon `out_of_stock` ;
+- prix TTC en EUR ; en cas de promotion (ancien prix supérieur au prix actuel), l'ancien prix est envoyé en `price` et le prix actuel en `sale_price` ;
+- aucune marque, GTIN ni MPN n'est envoyé : ces informations ne sont pas saisies dans l'administration et ne sont jamais inventées.
+
+Mise en place :
+1. Vérifiez que `APP_URL` est l'adresse publique en `https://` : sinon le flux répond 503 en production.
+2. Facultatif : définissez `GOOGLE_FEED_TOKEN` (24 caractères aléatoires minimum) ; l'URL à déclarer devient alors `…/feeds/google-shopping.xml?token=<valeur>`, et toute autre requête reçoit 404.
+3. Merchant Center → Produits → Ajouter des produits → « Fichier sur une URL » (récupération planifiée), pays **France**, langue **français**, devise **EUR**. Récupération quotidienne conseillée.
+4. Configurez la livraison et le retrait en boutique dans Merchant Center (ils ne figurent pas dans le flux).
+5. Vérifiez la propriété du domaine (même compte Google que la Search Console).
